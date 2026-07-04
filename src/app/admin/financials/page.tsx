@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { CurrencyCircleDollar, TrendUp, Wallet, Receipt, ArrowUpRight } from "@phosphor-icons/react";
+import { CurrencyCircleDollar, TrendUp, Wallet, Receipt, ArrowUpRight, Trash } from "@phosphor-icons/react";
 import { getFinancialStats } from "@/actions/checkout";
 import RevenueChart from "@/components/RevenueChart";
 
@@ -129,6 +129,15 @@ export default function AdminFinancialsPage() {
                             Hoàn tiền
                           </button>
                         )}
+                        <button onClick={async () => {
+                          if (confirm("Xóa giao dịch này khỏi lịch sử?")) {
+                            const { deletePayment } = await import("@/actions/checkout");
+                            await deletePayment(txn.id);
+                            getFinancialStats(showAll ? -1 : 10).then(setStats);
+                          }
+                        }} className="p-1 hover:bg-white/10 rounded text-white/50 hover:text-red-500 transition-colors" title="Xóa giao dịch">
+                          <Trash size={16} />
+                        </button>
                       </div>
                     )}
                     {txn.status === "PENDING" && (
@@ -158,10 +167,45 @@ export default function AdminFinancialsPage() {
                         >
                           Từ chối
                         </button>
+                        <button onClick={async () => {
+                          if (confirm("Xóa giao dịch này khỏi lịch sử? (Sẽ không hoàn tiền)")) {
+                            const { deletePayment } = await import("@/actions/checkout");
+                            await deletePayment(txn.id);
+                            getFinancialStats(showAll ? -1 : 10).then(setStats);
+                          }
+                        }} className="p-1 hover:bg-white/10 rounded text-white/50 hover:text-red-500 transition-colors ml-1" title="Xóa giao dịch">
+                          <Trash size={16} />
+                        </button>
                       </div>
                     )}
-                    {txn.status === "FAILED" && <span className="inline-flex items-center px-2 py-1 rounded-full bg-red-500/10 text-red-500 text-xs font-medium">Thất bại</span>}
-                    {txn.status === "REFUNDED" && <span className="inline-flex items-center px-2 py-1 rounded-full bg-gray-500/10 text-gray-400 text-xs font-medium border border-gray-500/20">Đã hoàn tiền</span>}
+                    {txn.status === "FAILED" && (
+                      <div className="flex items-center justify-end gap-2">
+                        <span className="inline-flex items-center px-2 py-1 rounded-full bg-red-500/10 text-red-500 text-xs font-medium">Thất bại</span>
+                        <button onClick={async () => {
+                          if (confirm("Xóa giao dịch này khỏi lịch sử?")) {
+                            const { deletePayment } = await import("@/actions/checkout");
+                            await deletePayment(txn.id);
+                            getFinancialStats(showAll ? -1 : 10).then(setStats);
+                          }
+                        }} className="p-1 hover:bg-white/10 rounded text-white/50 hover:text-red-500 transition-colors" title="Xóa giao dịch">
+                          <Trash size={16} />
+                        </button>
+                      </div>
+                    )}
+                    {txn.status === "REFUNDED" && (
+                      <div className="flex items-center justify-end gap-2">
+                        <span className="inline-flex items-center px-2 py-1 rounded-full bg-gray-500/10 text-gray-400 text-xs font-medium border border-gray-500/20">Đã hoàn tiền</span>
+                        <button onClick={async () => {
+                          if (confirm("Xóa giao dịch này khỏi lịch sử?")) {
+                            const { deletePayment } = await import("@/actions/checkout");
+                            await deletePayment(txn.id);
+                            getFinancialStats(showAll ? -1 : 10).then(setStats);
+                          }
+                        }} className="p-1 hover:bg-white/10 rounded text-white/50 hover:text-red-500 transition-colors" title="Xóa giao dịch">
+                          <Trash size={16} />
+                        </button>
+                      </div>
+                    )}
                   </td>
                   <td className="p-4 text-sm text-white/50 text-right">{txn.time}</td>
                 </tr>

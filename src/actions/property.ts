@@ -104,3 +104,46 @@ export async function searchProperties(params: {
     return [];
   }
 }
+
+export async function bookAppointment(propertyId: string, userEmail: string) {
+  try {
+    const user = await prisma.user.findUnique({ where: { email: userEmail } });
+    if (!user) return { success: false, error: "Không tìm thấy user" };
+
+    const property = await prisma.property.findUnique({
+      where: { id: propertyId }
+    });
+    if (!property) return { success: false, error: "Không tìm thấy BĐS" };
+
+    // Create Appointment
+    await prisma.appointment.create({
+      data: {
+        userId: user.id,
+        propertyId,
+        date: new Date(Date.now() + 86400000), // Default to tomorrow
+        status: "PENDING"
+      }
+    });
+
+    // 0.01% commission for 'check' (booking appointment)
+    const checkCommission = property.price * 0.0001;
+    await prisma.user.update({
+      where: { id: property.agentId },
+      data: { walletBalance: { increment: checkCommission } }
+    });
+
+    await prisma.payment.create({
+      data: {
+        amount: checkCommission,
+        type: "HOA_HONG", // Commission
+        status: "SUCCESS",
+        userId: property.agentId
+      }
+    });
+
+    return { success: true };
+  } catch (error) {
+    console.error(error);
+    return { success: false, error: "Lỗi hệ thống" };
+  }
+}

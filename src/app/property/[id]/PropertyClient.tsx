@@ -17,6 +17,7 @@ export default function PropertyClient({ property, agents = [] }: { property: an
   const [loanTermYears, setLoanTermYears] = useState(20);
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
   const [isSaved, setIsSaved] = useState(false);
+  const [isBooking, setIsBooking] = useState(false);
   const { data: session } = useSession();
   const router = useRouter();
 
@@ -48,6 +49,28 @@ export default function PropertyClient({ property, agents = [] }: { property: an
       return;
     }
     setIsCheckoutOpen(true);
+  };
+
+  const handleBookAppointmentClick = async () => {
+    if (!session) {
+      alert("Vui lòng đăng nhập để đặt lịch xem nhà.");
+      router.push("/auth/login");
+      return;
+    }
+    setIsBooking(true);
+    try {
+      const { bookAppointment } = await import("@/actions/property");
+      const res = await bookAppointment(property.id, session.user?.email as string);
+      if (res.success) {
+        alert("Đã gửi yêu cầu đặt lịch xem nhà!");
+      } else {
+        alert(res.error || "Có lỗi xảy ra");
+      }
+    } catch (e) {
+      alert("Lỗi kết nối");
+    } finally {
+      setIsBooking(false);
+    }
   };
 
   const images = property.images && property.images.length > 0 
@@ -308,9 +331,13 @@ export default function PropertyClient({ property, agents = [] }: { property: an
                   >
                     Tiến hành Đặt cọc
                   </button>
-                  <button className="w-full py-4 rounded-full border border-black/10 dark:border-white/10 font-medium hover:bg-black/5 dark:hover:bg-white/5 transition-colors flex items-center justify-center gap-2">
+                  <button 
+                    onClick={handleBookAppointmentClick}
+                    disabled={isBooking}
+                    className="w-full py-4 rounded-full border border-black/10 dark:border-white/10 font-medium hover:bg-black/5 dark:hover:bg-white/5 transition-colors flex items-center justify-center gap-2 disabled:opacity-50"
+                  >
                     <Calendar size={20} />
-                    Đặt lịch xem nhà
+                    {isBooking ? "Đang xử lý..." : "Đặt lịch xem nhà"}
                   </button>
                 </div>
                 

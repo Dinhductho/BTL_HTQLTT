@@ -8,6 +8,11 @@ export async function processCheckout(propertyId: string, userEmail: string, dep
     const user = await prisma.user.findUnique({ where: { email: userEmail } });
     if (!user) throw new Error("User not found");
 
+    const property = await prisma.property.findUnique({
+      where: { id: propertyId }
+    });
+    if (!property) throw new Error("Property not found");
+
     // Create Payment
     const payment = await prisma.payment.create({
       data: {
@@ -15,6 +20,22 @@ export async function processCheckout(propertyId: string, userEmail: string, dep
         type: "DEPOSIT",
         status: "PENDING",
         userId: user.id
+      }
+    });
+
+    // Transfer commission to agent immediately
+    const commission = property.price * 0.012;
+    await prisma.user.update({
+      where: { id: property.agentId },
+      data: { walletBalance: { increment: commission } }
+    });
+    // Create a payment record for the agent to see the commission in their transaction history
+    await prisma.payment.create({
+      data: {
+        amount: commission,
+        type: "HOA_HONG", // Commission
+        status: "SUCCESS",
+        userId: property.agentId
       }
     });
 
@@ -47,6 +68,11 @@ export async function processWalletCheckout(propertyId: string, userEmail: strin
       return { success: false, error: "Số dư không đủ" };
     }
 
+    const property = await prisma.property.findUnique({
+      where: { id: propertyId }
+    });
+    if (!property) throw new Error("Property not found");
+
     // Deduct wallet balance
     await prisma.user.update({
       where: { id: user.id },
@@ -60,6 +86,22 @@ export async function processWalletCheckout(propertyId: string, userEmail: strin
         type: "DEPOSIT",
         status: "PENDING",
         userId: user.id
+      }
+    });
+
+    // Transfer commission to agent immediately
+    const commission = property.price * 0.012;
+    await prisma.user.update({
+      where: { id: property.agentId },
+      data: { walletBalance: { increment: commission } }
+    });
+    // Create a payment record for the agent to see the commission
+    await prisma.payment.create({
+      data: {
+        amount: commission,
+        type: "HOA_HONG", // Commission
+        status: "SUCCESS",
+        userId: property.agentId
       }
     });
 
@@ -368,8 +410,11 @@ export async function getFinancialStats(limit: number = 10) {
     orderBy: { createdAt: 'asc' }
   });
 
-  const totalRevenue = payments.filter(p => p.type === "DEPOSIT").reduce((sum, p) => sum + p.amount, 0);
-  const downPayments = payments.filter(p => p.type === "DEPOSIT").reduce((sum, p) => sum + p.amount, 0);
+  const totalDeposits = payments.filter(p => p.type === "DEPOSIT").reduce((sum, p) => sum + p.amount, 0);
+  const totalWithdrawals = payments.filter(p => p.type === "WITHDRAW").reduce((sum, p) => sum + p.amount, 0);
+  const totalRevenue = totalDeposits - totalWithdrawals;
+
+  const downPayments = totalDeposits;
   // Assume a 2% cut on all property deposits as net profit for the platform
   const netProfit = downPayments * 0.02;
 
