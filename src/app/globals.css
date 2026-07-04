@@ -1,0 +1,57 @@
+@import "tailwindcss";
+
+:root {
+  --background: #FDFBF7; /* Warm cream */
+  --foreground: #1A1A1A; /* Deep espresso / almost black */
+  
+  --color-primary: #1A1A1A;
+  --color-primary-foreground: #FFFFFF;
+  --color-muted: #F3F0EA;
+  --color-muted-foreground: #6B6B6B;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-geist-sans), sans-serif;
+  --font-mono: var(--font-geist-mono), monospace;
+  
+  --color-primary: var(--color-primary);
+  --color-primary-foreground: var(--color-primary-foreground);
+  --color-muted: var(--color-muted);
+  --color-muted-foreground: var(--color-muted-foreground);
+
+  /* Custom cubic-bezier for high-end motion */
+  --animate-timing-function-premium: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #050505; /* Deepest OLED black */
+    --foreground: #FDFBF7;
+    
+    --color-primary: #FDFBF7;
+    --color-primary-foreground: #050505;
+    --color-muted: #1A1A1A;
+    --color-muted-foreground: #A1A1A1;
+  }
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans);
+  /* Smooth scrolling and premium feel */
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Double-Bezel Architecture Utilities */
+@layer utilities {
+  .double-bezel-outer {
+    @apply bg-black/5 dark:bg-white/5 ring-1 ring-black/5 dark:ring-white/10 p-1.5 rounded-[2rem];
+  }
+  .double-bezel-inner {
+    @apply bg-white dark:bg-[#111] shadow-[inset_0_1px_1px_rgba(255,255,255,0.15)] rounded-[calc(2rem-0.375rem)];
+  }
+}

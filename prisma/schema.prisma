@@ -1,0 +1,133 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String    @id @default(cuid())
+  name          String?
+  email         String?   @unique
+  passwordHash  String?
+  role          String    @default("CUSTOMER") // CUSTOMER, AGENT, ADMIN
+  avatar        String?
+  phone         String?
+  address       String?
+  kycStatus     String    @default("UNVERIFIED") // UNVERIFIED, PENDING, VERIFIED, REJECTED
+  kycImages     String?   // Store base64 or URLs (JSON stringified array)
+  walletBalance Float     @default(0)
+  is2FAEnabled  Boolean   @default(false)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  properties    Property[] // Properties owned/managed by this user
+  leads         Lead[]     // Leads submitted by this user
+  contracts     Contract[] // Contracts signed by this user
+  transactions  Payment[]  // Payments made by this user
+  favorites     Favorite[] // Properties favorited by this user
+  appointments  Appointment[] // Appointments booked by this user
+}
+
+model Favorite {
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  propertyId  String
+  property    Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  createdAt   DateTime @default(now())
+
+  @@unique([userId, propertyId])
+}
+
+model Appointment {
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  propertyId  String
+  property    Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  date        DateTime
+  status      String   @default("PENDING") // PENDING, CONFIRMED, COMPLETED, CANCELLED
+  notes       String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Property {
+  id          String   @id @default(cuid())
+  title       String
+  description String
+  price       Float
+  area        Float
+  beds        Int
+  baths       Int
+  location    String
+  latitude    Float?
+  longitude   Float?
+  walkScore   Int?
+  adminDist   String?
+  priceGrowth String?
+  status      String   @default("PENDING") // PENDING, APPROVED, REJECTED, SOLD
+  
+  // Analytics
+  views       Int      @default(0)
+  impressions Int      @default(0)
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  agentId     String
+  agent       User     @relation(fields: [agentId], references: [id])
+  images      Image[]
+  contracts   Contract[]
+  favoritedBy Favorite[]
+  appointments Appointment[]
+}
+
+model Image {
+  id         String   @id @default(cuid())
+  url        String
+  propertyId String
+  property   Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+}
+
+model Lead {
+  id        String   @id @default(cuid())
+  name      String
+  phone     String
+  status    String   @default("NEW") // NEW, CONTACTED, VIEWED, CLOSED
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+}
+
+model Contract {
+  id          String   @id @default(cuid())
+  propertyId  String
+  property    Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  depositAmt  Float
+  status      String   @default("DRAFT") // DRAFT, PENDING_SIGNATURE, SIGNED, COMPLETED
+  signature   String?  // Base64 image of the signature
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Payment {
+  id          String   @id @default(cuid())
+  amount      Float
+  type        String   // DEPOSIT, UPGRADE_VIP, TOPUP
+  status      String   @default("PENDING") // PENDING, SUCCESS, FAILED
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt   DateTime @default(now())
+}
